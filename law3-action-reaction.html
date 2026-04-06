@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Law 3 — Action &amp; Reaction | Newton's Laws</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a12; --surface: #13131e; --surface2: #1a1a28;
+            --border: #2a2a40; --text: #e8e8f0; --text-dim: #8888a8;
+            --accent: #a855f7; --accent2: #44ff88; --accent3: #ff6644;
+        }
+
+        html, body { height: 100%; overflow: hidden; }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .layout {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            height: 100dvh;
+        }
+
+        @media (min-width: 900px) {
+            .layout {
+                display: grid;
+                grid-template-columns: 1fr 360px;
+                height: 100vh;
+            }
+        }
+
+        .canvas-area {
+            position: relative;
+            background: #030508;
+            flex: 0 0 45%;
+            min-height: 200px;
+        }
+
+        @media (min-width: 900px) {
+            .canvas-area { flex: 1; }
+        }
+
+        #three-canvas { display: block; width: 100%; height: 100%; }
+
+        .canvas-overlay {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        @media (min-width: 900px) {
+            .canvas-overlay { bottom: 24px; left: 24px; }
+        }
+
+        .readout {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid var(--border);
+            padding: 7px 12px;
+            border-radius: 8px;
+            backdrop-filter: blur(8px);
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        @media (min-width: 480px) { .readout { font-size: 12px; gap: 16px; } }
+
+        .readout-item { display: flex; align-items: center; gap: 5px; }
+        .readout-label { color: var(--text-dim); font-size: 10px; }
+        @media (min-width: 480px) { .readout-label { font-size: 11px; } }
+        .readout-value { color: var(--accent); font-weight: 500; min-width: 60px; }
+        .readout-value.green { color: var(--accent2); }
+        .readout-value.red { color: var(--accent3); }
+
+        .hint {
+            font-size: 10px;
+            color: var(--text-dim);
+            background: rgba(0,0,0,0.6);
+            padding: 6px 12px;
+            border-radius: 8px;
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+        }
+
+        .sidebar {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            overflow-y: auto;
+            flex: 1;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @media (min-width: 900px) {
+            .sidebar { border-top: none; border-left: 1px solid var(--border); }
+        }
+
+        .sidebar-header {
+            padding: 16px 16px 14px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--surface);
+            z-index: 10;
+        }
+
+        @media (min-width: 900px) { .sidebar-header { padding: 20px 20px 16px; } }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            transition: color 0.2s;
+            padding: 4px 0;
+        }
+        .back-link:hover { color: var(--accent); }
+
+        .law-badge {
+            display: inline-block;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(168,85,247,0.1);
+            border: 1px solid rgba(168,85,247,0.3);
+            padding: 2px 9px;
+            border-radius: 100px;
+            margin-bottom: 6px;
+        }
+
+        .sidebar-title { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+        .sidebar-subtitle { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+
+        .sidebar-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+
+        @media (min-width: 900px) { .sidebar-section { padding: 16px 20px; } }
+
+        .section-title {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+        }
+
+        .control-row { margin-bottom: 12px; }
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+        .control-label span:last-child {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--surface2);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(168,85,247,0.5);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 8px rgba(168,85,247,0.5);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 44px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn-primary { background: var(--accent); color: #fff; }
+        .btn-primary:hover { background: #bb66ff; }
+        .btn-primary:active { transform: scale(0.97); }
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-secondary:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+        .btn-group { display: flex; flex-direction: column; gap: 8px; }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: var(--surface2);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+        .status-dot.active { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); animation: blink 0.8s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .info-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+        .example-title {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .example-desc { font-size: 12px; color: var(--text-dim); line-height: 1.55; margin-bottom: 10px; }
+        .example-desc strong { color: var(--text); }
+        .formula { font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.2); padding: 8px 12px; border-radius: 7px; color: var(--accent); text-align: center; }
+        .explanation { font-size: 12px; color: var(--text-dim); line-height: 1.65; }
+        .explanation strong { color: var(--text); }
+        .explanation p + p { margin-top: 8px; }
+        .law-statement {
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.6;
+            color: var(--text);
+            padding: 12px;
+            background: rgba(168,85,247,0.05);
+            border-left: 3px solid var(--accent);
+            border-radius: 0 7px 7px 0;
+        }
+
+        .force-legend { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+        .force-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+        .force-arrow-line { width: 20px; height: 3px; border-radius: 2px; flex-shrink: 0; }
+        .force-arrow-head { width: 0; height: 0; border-top: 4px solid transparent; border-bottom: 4px solid transparent; flex-shrink: 0; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="canvas-area">
+            <canvas id="three-canvas"></canvas>
+            <div class="canvas-overlay">
+                <div class="readout">
+                    <div class="readout-item">
+                        <span class="readout-label">F A on B</span>
+                        <span class="readout-value red" id="fab">0.0 N</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">F B on A</span>
+                        <span class="readout-value green" id="fba">0.0 N</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Status</span>
+                        <span class="readout-value" id="phase">Touching</span>
+                    </div>
+                </div>
+                <div class="hint">Drag to orbit &nbsp;&bull;&nbsp; Scroll to zoom &nbsp;&bull;&nbsp; Watch the equal forces</div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <a href="index.html" class="back-link">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    All Laws
+                </a>
+                <div class="law-badge">Newton's Third Law</div>
+                <div class="sidebar-title">Action &amp; Reaction</div>
+                <div class="sidebar-subtitle">For every action, there is an equal and opposite reaction.</div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Controls</div>
+
+                <div class="status-bar" id="status-bar">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">Blocks touching face-to-face &mdash; press Push!</span>
+                </div>
+
+                <div class="control-row">
+                    <div class="control-label">
+                        <span>Push Force</span>
+                        <span id="force-label">15.0 N</span>
+                    </div>
+                    <input type="range" id="force-slider" min="5" max="40" step="1" value="15">
+                </div>
+
+                <div class="force-legend">
+                    <div class="force-item">
+                        <div style="display:flex;align-items:center;gap:0;">
+                            <div class="force-arrow-line" style="background:#ff6644;"></div>
+                            <div class="force-arrow-head" style="border-right: 7px solid #ff6644;"></div>
+                        </div>
+                        <span>Block A pushes B left (F A on B)</span>
+                    </div>
+                    <div class="force-item">
+                        <div style="display:flex;align-items:center;gap:0;">
+                            <div class="force-arrow-line" style="background:#44ff88;"></div>
+                            <div class="force-arrow-head" style="border-left: 7px solid #44ff88;"></div>
+                        </div>
+                        <span>Block B pushes A right (F B on A)</span>
+                    </div>
+                </div>
+
+                <div class="formula" id="formula-display">F<sub>A on B</sub> = &minus;F<sub>B on A</sub></div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="push-btn">Push!</button>
+                    <button class="btn btn-secondary" id="reset-btn">Reset</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Real-Life Example</div>
+                <div class="info-card">
+                    <div class="example-title">
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="var(--accent)" stroke-width="1.5"/><path d="M8 5v3l2 2" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        Two Blocks Pushing Each Other
+                    </div>
+                    <div class="example-desc">
+                        Two blocks touch face-to-face. Block A pushes Block B to the left &mdash; this is <strong>F A on B</strong> (action). Block B pushes Block A to the right &mdash; this is <strong>F B on A</strong> (reaction). The forces are always equal!
+                    </div>
+                    <div class="formula">F<sub>A on B</sub> = &minus;F<sub>B on A</sub></div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Why Does This Happen?</div>
+                <div class="info-card">
+                    <div class="explanation">
+                        <p>When two objects touch, both feel a force. Block A pushes B left (action), B pushes A right (reaction). You cannot push something without it pushing back.</p>
+                        <p>The forces are always <strong>equal in size</strong> and <strong>opposite in direction</strong>. They act on <strong>two different objects</strong>.</p>
+                        <p>The arrows on the blocks are always the same length &mdash; proof that the forces are equal!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">The Law</div>
+                <div class="law-statement">"For every action (force), there is an equal and opposite reaction (force). These two forces act on two different objects."</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // ===== SCENE =====
+        var canvas = document.getElementById('three-canvas');
+        var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.setClearColor(0x030508);
+
+        var scene = new THREE.Scene();
+
+        var camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+        camera.position.set(0, 6, 15);
+
+        var controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.target.set(0, 0, 0);
+        controls.minDistance = 3;
+        controls.maxDistance = 30;
+
+        // ===== LIGHTING =====
+        scene.add(new THREE.AmbientLight(0x334455, 0.8));
+        var sunLight = new THREE.DirectionalLight(0xffffff, 1.0);
+        sunLight.position.set(5, 12, 8);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 1024;
+        sunLight.shadow.mapSize.height = 1024;
+        sunLight.shadow.camera.left = -20;
+        sunLight.shadow.camera.right = 20;
+        sunLight.shadow.camera.top = 10;
+        sunLight.shadow.camera.bottom = -10;
+        scene.add(sunLight);
+
+        // ===== FLOOR =====
+        var floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(40, 30),
+            new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.9 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        // Grid
+        var gridMat = new THREE.LineBasicMaterial({ color: 0x2a2a40, transparent: true, opacity: 0.4 });
+        for (var i = -10; i <= 10; i++) {
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(i * 2, 0.01, -15),
+                new THREE.Vector3(i * 2, 0.01, 15)
+            ]), gridMat));
+            scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-20, 0.01, i * 1.5),
+                new THREE.Vector3(20, 0.01, i * 1.5)
+            ]), gridMat));
+        }
+
+        // ===== BLOCK A (Red) - right side =====
+        var blockAGroup = new THREE.Group();
+        var blockAMat = new THREE.MeshStandardMaterial({ color: 0xff5533, roughness: 0.4, metalness: 0.3 });
+        var blockABody = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), blockAMat);
+        blockABody.castShadow = true;
+        blockABody.receiveShadow = true;
+        blockAGroup.add(blockABody);
+
+        // Letter A label
+        var labelMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+        var aBar1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), labelMat);
+        aBar1.position.set(0.63, 0, 0.63);
+        blockAGroup.add(aBar1);
+        var aBar2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), labelMat);
+        aBar2.position.set(0.63, 0, -0.63);
+        blockAGroup.add(aBar2);
+        var aBar3 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), labelMat);
+        aBar3.position.set(0.63, 0, 0);
+        aBar3.rotation.z = Math.PI / 2;
+        blockAGroup.add(aBar3);
+
+        // Force arrow on Block A - pointing RIGHT (B pushes A right)
+        // F B on A - the reaction force
+        var arrowA = new THREE.ArrowHelper(
+            new THREE.Vector3(1, 0, 0),
+            new THREE.Vector3(-0.4, 0, 0),
+            1.2, 0x44ff88, 0.4, 0.25
+        );
+        arrowA.visible = false;
+        blockAGroup.add(arrowA);
+
+        // Label "F B on A" on Block A
+        var labelA = makeTextSprite('F B on A', '#44ff88');
+        labelA.position.set(0.3, 1.2, 0);
+        labelA.visible = false;
+        blockAGroup.add(labelA);
+
+        scene.add(blockAGroup);
+
+        // ===== BLOCK B (Green) - left side =====
+        var blockBGroup = new THREE.Group();
+        var blockBMat = new THREE.MeshStandardMaterial({ color: 0x44cc66, roughness: 0.4, metalness: 0.3 });
+        var blockBBody = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), blockBMat);
+        blockBBody.castShadow = true;
+        blockBBody.receiveShadow = true;
+        blockBGroup.add(blockBBody);
+
+        // Letter B label
+        var bBarV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), labelMat);
+        bBarV.position.set(-0.63, 0, 0.63);
+        blockBGroup.add(bBarV);
+        var bBarV2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), labelMat);
+        bBarV2.position.set(-0.63, 0, -0.63);
+        blockBGroup.add(bBarV2);
+
+        // Force arrow on Block B - pointing LEFT (A pushes B left)
+        // F A on B - the action force
+        var arrowB = new THREE.ArrowHelper(
+            new THREE.Vector3(-1, 0, 0),
+            new THREE.Vector3(0.4, 0, 0),
+            1.2, 0xff6644, 0.4, 0.25
+        );
+        arrowB.visible = false;
+        blockBGroup.add(arrowB);
+
+        // Label "F A on B" on Block B
+        var labelB = makeTextSprite('F A on B', '#ff6644');
+        labelB.position.set(-0.3, 1.2, 0);
+        labelB.visible = false;
+        blockBGroup.add(labelB);
+
+        scene.add(blockBGroup);
+
+        // ===== SPRITE HELPER =====
+        function makeTextSprite(text, color) {
+            var canvas2d = document.createElement('canvas');
+            canvas2d.width = 512;
+            canvas2d.height = 128;
+            var ctx = canvas2d.getContext('2d');
+            ctx.fillStyle = 'rgba(0,0,0,0.7)';
+            ctx.fillRect(0, 0, 512, 128);
+            ctx.font = 'bold 48px monospace';
+            ctx.fillStyle = color;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 256, 64);
+            var texture = new THREE.CanvasTexture(canvas2d);
+            texture.needsUpdate = true;
+            var sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                depthTest: false
+            }));
+            sprite.scale.set(2, 0.5, 1);
+            return sprite;
+        }
+
+        // ===== DOM =====
+        var forceSlider = document.getElementById('force-slider');
+        var forceLabel = document.getElementById('force-label');
+        var pushBtn = document.getElementById('push-btn');
+        var resetBtn = document.getElementById('reset-btn');
+        var fabEl = document.getElementById('fab');
+        var fbaEl = document.getElementById('fba');
+        var phaseEl = document.getElementById('phase');
+        var statusDot = document.getElementById('status-dot');
+        var statusText = document.getElementById('status-text');
+        var formulaDisplay = document.getElementById('formula-display');
+
+        // ===== STATE =====
+        var blockSize = 1.2;
+        var posA = blockSize / 2;
+        var posB = -blockSize / 2;
+        var velA = 0;
+        var velB = 0;
+        var pushForce = 15;
+        var massA = 2;
+        var massB = 1;
+        var state = 'touching';
+        var pushDuration = 0.5;
+        var pushElapsed = 0;
+        var lastTime = 0;
+        var friction = 0.15;
+
+        // ===== RESIZE =====
+        function resize() {
+            var w = canvas.clientWidth;
+            var h = canvas.clientHeight;
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // ===== CONTROLS =====
+        forceSlider.addEventListener('input', function() {
+            pushForce = parseFloat(forceSlider.value);
+            forceLabel.textContent = pushForce.toFixed(1) + ' N';
+        });
+
+        pushBtn.addEventListener('click', function() {
+            if (state === 'touching') {
+                state = 'pushing';
+                velA = 0;
+                velB = 0;
+                pushElapsed = 0;
+                updateStatus('pushing');
+                pushBtn.disabled = true;
+                forceSlider.disabled = true;
+            }
+        });
+
+        resetBtn.addEventListener('click', function() {
+            state = 'touching';
+            posA = blockSize / 2;
+            posB = -blockSize / 2;
+            velA = 0;
+            velB = 0;
+            pushElapsed = 0;
+            blockAGroup.position.set(posA, blockSize / 2, 0);
+            blockBGroup.position.set(posB, blockSize / 2, 0);
+            arrowA.visible = false;
+            arrowB.visible = false;
+            labelA.visible = false;
+            labelB.visible = false;
+            fabEl.textContent = '0.0 N';
+            fbaEl.textContent = '0.0 N';
+            phaseEl.textContent = 'Touching';
+            formulaDisplay.innerHTML = 'F<sub>A on B</sub> = &minus;F<sub>B on A</sub>';
+            updateStatus('touching');
+            pushBtn.disabled = false;
+            forceSlider.disabled = false;
+        });
+
+        function updateStatus(s) {
+            if (s === 'touching') {
+                statusDot.className = 'status-dot';
+                statusText.textContent = 'Blocks touching face-to-face \u2014 press Push!';
+            } else if (s === 'pushing') {
+                statusDot.className = 'status-dot active';
+                statusText.textContent = 'Pushing! Forces are equal & opposite';
+            } else if (s === 'separating') {
+                statusDot.className = 'status-dot active';
+                statusText.textContent = 'Separating! Equal forces push them apart';
+            } else if (s === 'stopped') {
+                statusDot.className = 'status-dot';
+                statusText.textContent = 'Stopped by friction';
+            }
+        }
+
+        // ===== ANIMATE =====
+        function animate(time) {
+            requestAnimationFrame(animate);
+            var dt = Math.min((time - lastTime) / 1000, 0.05);
+            lastTime = time;
+
+            if (state === 'pushing') {
+                pushElapsed += dt;
+                var progress = Math.min(pushElapsed / pushDuration, 1);
+
+                // Compression
+                var compression = Math.sin(progress * Math.PI) * 0.1;
+                blockAGroup.position.x = posA + compression * 0.5;
+                blockBGroup.position.x = posB - compression * 0.5;
+                blockAGroup.position.y = blockSize / 2;
+                blockBGroup.position.y = blockSize / 2;
+
+                // Show arrows on blocks
+                arrowA.visible = true;
+                arrowB.visible = true;
+                labelA.visible = true;
+                labelB.visible = true;
+
+                // Arrow length proportional to force
+                var arrowLen = Math.min(pushForce / 12, 1.5);
+                arrowA.setLength(arrowLen, 0.4, 0.25);
+                arrowB.setLength(arrowLen, 0.4, 0.25);
+
+                // Readouts
+                fabEl.textContent = pushForce.toFixed(1) + ' N';
+                fbaEl.textContent = pushForce.toFixed(1) + ' N';
+                phaseEl.textContent = 'Pushing';
+                formulaDisplay.innerHTML =
+                    'F<sub>A on B</sub> = ' + pushForce.toFixed(1) + 'N = ' + pushForce.toFixed(1) + 'N = &minus;F<sub>B on A</sub>';
+
+                if (pushElapsed >= pushDuration) {
+                    state = 'separating';
+                    var accelB = pushForce / massB;
+                    var accelA = pushForce / massA;
+                    velB = -accelB * 0.4;
+                    velA = accelA * 0.4;
+                    updateStatus('separating');
+                    pushBtn.disabled = false;
+                    forceSlider.disabled = false;
+                    phaseEl.textContent = 'Separating';
+                }
+            }
+
+            if (state === 'separating') {
+                // Friction
+                if (velA > 0) {
+                    velA -= friction * dt;
+                    if (velA < 0) velA = 0;
+                }
+                if (velB < 0) {
+                    velB += friction * dt;
+                    if (velB > 0) velB = 0;
+                }
+
+                posA += velA * dt;
+                posB += velB * dt;
+
+                // Walls
+                if (posA > 10) { posA = 10; velA = 0; }
+                if (posB < -10) { posB = -10; velB = 0; }
+
+                // Hard collision - NO overlap
+                var minGap = blockSize + 0.001;
+                if (posA - posB < minGap) {
+                    posA = posB + minGap;
+                    velA = 0;
+                    velB = 0;
+                }
+
+                blockAGroup.position.x = posA;
+                blockAGroup.position.y = blockSize / 2;
+                blockBGroup.position.x = posB;
+                blockBGroup.position.y = blockSize / 2;
+
+                // Hide arrows
+                arrowA.visible = false;
+                arrowB.visible = false;
+                labelA.visible = false;
+                labelB.visible = false;
+
+                fabEl.textContent = '0.0 N';
+                fbaEl.textContent = '0.0 N';
+                phaseEl.textContent = 'Separating';
+
+                if (velA < 0.005 && velB > -0.005) {
+                    velA = 0;
+                    velB = 0;
+                    state = 'stopped';
+                    updateStatus('stopped');
+                    phaseEl.textContent = 'At rest';
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        blockAGroup.position.set(posA, blockSize / 2, 0);
+        blockBGroup.position.set(posB, blockSize / 2, 0);
+
+        animate(0);
+    </script>
+</body>
+</html>

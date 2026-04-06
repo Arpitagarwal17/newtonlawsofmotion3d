@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Law 1 — Law of Inertia | Newton's Laws</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a12; --surface: #13131e; --surface2: #1a1a28;
+            --border: #2a2a40; --text: #e8e8f0; --text-dim: #8888a8;
+            --accent: #00d4ff; --success: #44ff88; --warning: #ffaa44;
+        }
+
+        html, body { height: 100%; overflow: hidden; }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        /* ======= RESPONSIVE LAYOUT ======= */
+        .layout {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            height: 100dvh;
+        }
+
+        @media (min-width: 900px) {
+            .layout {
+                display: grid;
+                grid-template-columns: 1fr 360px;
+                height: 100vh;
+            }
+        }
+
+        /* ======= CANVAS ======= */
+        .canvas-area {
+            position: relative;
+            background: #0a1628;
+            flex: 0 0 45%;
+            min-height: 200px;
+        }
+
+        @media (min-width: 900px) {
+            .canvas-area { flex: 1; }
+        }
+
+        #three-canvas { display: block; width: 100%; height: 100%; }
+
+        .canvas-overlay {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        @media (min-width: 900px) {
+            .canvas-overlay { bottom: 24px; left: 24px; }
+        }
+
+        .readout {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            background: rgba(0,0,0,0.8);
+            border: 1px solid var(--border);
+            padding: 7px 12px;
+            border-radius: 8px;
+            backdrop-filter: blur(8px);
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        @media (min-width: 480px) { .readout { font-size: 12px; gap: 16px; } }
+
+        .readout-item { display: flex; align-items: center; gap: 6px; }
+        .readout-label { color: var(--text-dim); font-size: 10px; }
+        @media (min-width: 480px) { .readout-label { font-size: 11px; } }
+        .readout-value { color: var(--accent); font-weight: 500; min-width: 52px; }
+
+        .hint {
+            font-size: 10px;
+            color: var(--text-dim);
+            background: rgba(0,0,0,0.6);
+            padding: 6px 12px;
+            border-radius: 8px;
+            backdrop-filter: blur(8px);
+            border: 1px solid var(--border);
+        }
+
+        /* ======= SIDEBAR ======= */
+        .sidebar {
+            background: var(--surface);
+            border-top: 1px solid var(--border);
+            overflow-y: auto;
+            flex: 1;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @media (min-width: 900px) {
+            .sidebar { border-top: none; border-left: 1px solid var(--border); }
+        }
+
+        .sidebar-header {
+            padding: 16px 16px 14px;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--surface);
+            z-index: 10;
+        }
+
+        @media (min-width: 900px) { .sidebar-header { padding: 20px 20px 16px; } }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 500;
+            margin-bottom: 10px;
+            transition: color 0.2s;
+            padding: 4px 0;
+        }
+
+        .back-link:hover { color: var(--accent); }
+
+        .law-badge {
+            display: inline-block;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 9px;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--accent);
+            background: rgba(0,212,255,0.1);
+            border: 1px solid rgba(0,212,255,0.3);
+            padding: 2px 9px;
+            border-radius: 100px;
+            margin-bottom: 6px;
+        }
+
+        .sidebar-title { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+        .sidebar-subtitle { font-size: 12px; color: var(--text-dim); line-height: 1.4; }
+
+        .sidebar-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+
+        @media (min-width: 900px) { .sidebar-section { padding: 16px 20px; } }
+
+        .section-title {
+            font-size: 9px;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+        }
+
+        .control-row { margin-bottom: 12px; }
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+
+        .control-label span:last-child {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--surface2);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(0,212,255,0.5);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 0 8px rgba(0,212,255,0.5);
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .toggle-label { font-size: 12px; }
+
+        .toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .toggle input { display: none; }
+
+        .toggle-track {
+            position: absolute;
+            inset: 0;
+            background: var(--surface2);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .toggle-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 18px;
+            height: 18px;
+            background: var(--text-dim);
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+
+        .toggle input:checked + .toggle-track { background: rgba(0,212,255,0.2); border-color: var(--accent); }
+        .toggle input:checked ~ .toggle-thumb { left: 23px; background: var(--accent); }
+
+        .btn {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 44px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-primary:hover { background: #33ddff; }
+        .btn-primary:active { transform: scale(0.97); }
+
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+        .btn-secondary:active { transform: scale(0.97); }
+
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 8px; }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: var(--surface2);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+        .status-dot.active { background: var(--success); box-shadow: 0 0 8px var(--success); animation: blink 1s infinite; }
+        .status-dot.warning { background: var(--warning); box-shadow: 0 0 8px var(--warning); }
+
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .info-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+
+        .example-title {
+            font-size: 10px;
+            font-weight: 600;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .example-desc { font-size: 12px; color: var(--text-dim); line-height: 1.55; margin-bottom: 10px; }
+        .example-desc strong { color: var(--text); }
+
+        .formula {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 13px;
+            background: rgba(0,212,255,0.08);
+            border: 1px solid rgba(0,212,255,0.2);
+            padding: 8px 12px;
+            border-radius: 7px;
+            color: var(--accent);
+            text-align: center;
+        }
+
+        .explanation { font-size: 12px; color: var(--text-dim); line-height: 1.65; }
+        .explanation strong { color: var(--text); }
+        .explanation p + p { margin-top: 8px; }
+
+        .law-statement {
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.6;
+            color: var(--text);
+            padding: 12px;
+            background: rgba(0,212,255,0.05);
+            border-left: 3px solid var(--accent);
+            border-radius: 0 7px 7px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="canvas-area">
+            <canvas id="three-canvas"></canvas>
+            <div class="canvas-overlay">
+                <div class="readout">
+                    <div class="readout-item"><span class="readout-label">Velocity</span><span class="readout-value" id="vel-readout">0.00 m/s</span></div>
+                    <div class="readout-item"><span class="readout-label">Distance</span><span class="readout-value" id="dist-readout">0.00 m</span></div>
+                    <div class="readout-item"><span class="readout-label">Net Force</span><span class="readout-value" id="force-readout">0.00 N</span></div>
+                </div>
+                <div class="hint">Drag to orbit &nbsp;&bull;&nbsp; Scroll to zoom &nbsp;&bull;&nbsp; Right-drag to pan</div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <a href="index.html" class="back-link">
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    All Laws
+                </a>
+                <div class="law-badge">Newton's First Law</div>
+                <div class="sidebar-title">Law of Inertia</div>
+                <div class="sidebar-subtitle">An object stays at rest or in motion unless acted upon by an external force.</div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Controls</div>
+
+                <div class="status-bar" id="status-bar">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">Ready to launch</span>
+                </div>
+
+                <div class="control-row">
+                    <div class="control-label">
+                        <span>Initial Velocity</span>
+                        <span id="vel-label">5.0 m/s</span>
+                    </div>
+                    <input type="range" id="vel-slider" min="1" max="10" step="0.5" value="5">
+                </div>
+
+                <div class="control-row">
+                    <div class="control-label">
+                        <span>Puck Mass</span>
+                        <span id="mass-label">0.17 kg</span>
+                    </div>
+                    <input type="range" id="mass-slider" min="0.1" max="1" step="0.05" value="0.17">
+                </div>
+
+                <div class="toggle-row">
+                    <span class="toggle-label">Enable Friction</span>
+                    <label class="toggle">
+                        <input type="checkbox" id="friction-toggle">
+                        <div class="toggle-track"></div>
+                        <div class="toggle-thumb"></div>
+                    </label>
+                </div>
+
+                <div class="control-row" id="friction-row" style="display:none;">
+                    <div class="control-label">
+                        <span>Friction Coeff (&mu;)</span>
+                        <span id="friction-label">0.02</span>
+                    </div>
+                    <input type="range" id="friction-slider" min="0.005" max="0.1" step="0.005" value="0.02">
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="launch-btn">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M4 6l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Launch Puck
+                    </button>
+                    <button class="btn btn-secondary" id="reset-btn">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1 0 1.5-4M2 4v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Real-Life Example</div>
+                <div class="info-card">
+                    <div class="example-title">
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5" stroke="var(--accent)" stroke-width="1.5"/><path d="M8 5v3l2 2" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        Hockey Puck on Ice
+                    </div>
+                    <div class="example-desc">
+                        When a hockey player hits a puck, it <strong>keeps sliding</strong> even after the stick has left it. On frictionless ice, it would <strong>never slow down</strong>. Friction and air resistance are the forces that eventually stop it.
+                    </div>
+                    <div class="formula">v = constant when F<sub>net</sub> = 0</div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Why Does This Happen?</div>
+                <div class="info-card">
+                    <div class="explanation">
+                        <p>Objects have <strong>inertia</strong> &mdash; the tendency to resist changes in motion. Inertia is directly related to mass. A heavier object has more inertia and resists changes more strongly.</p>
+                        <p>When <strong>F<sub>net</sub> = 0</strong>, there is no force to change velocity. The object keeps moving in a straight line at the same speed <strong>forever</strong>.</p>
+                        <p>In space, with no friction, a spacecraft launched from Earth would keep drifting forever at the same speed!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">The Law</div>
+                <div class="law-statement">"Every object continues in its state of rest or uniform motion in a straight line unless compelled to change that state by forces impressed upon it."</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const canvas = document.getElementById('three-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0a1628);
+        scene.fog = new THREE.FogExp2(0x0a1628, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+        camera.position.set(0, 6, 12);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.target.set(0, 0, 0);
+        controls.minDistance = 3;
+        controls.maxDistance = 30;
+        controls.maxPolarAngle = Math.PI / 2 - 0.05;
+
+        scene.add(new THREE.AmbientLight(0x4488cc, 0.4));
+
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        sunLight.position.set(8, 15, 5);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 2048;
+        sunLight.shadow.mapSize.height = 2048;
+        sunLight.shadow.camera.left = -20;
+        sunLight.shadow.camera.right = 20;
+        sunLight.shadow.camera.top = 20;
+        sunLight.shadow.camera.bottom = -20;
+        sunLight.shadow.bias = -0.001;
+        scene.add(sunLight);
+
+        scene.add(Object.assign(new THREE.DirectionalLight(0x88ccff, 0.5), { position: new THREE.Vector3(-5,5,-5) }));
+
+        const ice = new THREE.Mesh(new THREE.BoxGeometry(30, 0.2, 20), new THREE.MeshStandardMaterial({ color: 0x88ccee, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.85 }));
+        ice.position.y = -0.1; ice.receiveShadow = true; scene.add(ice);
+
+        const boardMat = new THREE.MeshStandardMaterial({ color: 0x223344, roughness: 0.6 });
+        const boardH = 1.2, boardT = 0.3, boardL = 15, boardW = 10;
+
+        const bF = new THREE.Mesh(new THREE.BoxGeometry(boardL + boardT * 2, boardH, boardT), boardMat);
+        bF.position.set(0, boardH / 2, boardW + boardT / 2); scene.add(bF);
+
+        const bBk = new THREE.Mesh(new THREE.BoxGeometry(boardL + boardT * 2, boardH, boardT), boardMat);
+        bBk.position.set(0, boardH / 2, -boardW - boardT / 2); scene.add(bBk);
+
+        const bL = new THREE.Mesh(new THREE.BoxGeometry(boardT, boardH, boardW), boardMat);
+        bL.position.set(-boardL / 2 - boardT / 2, boardH / 2, 0); scene.add(bL);
+
+        const bR = new THREE.Mesh(new THREE.BoxGeometry(boardT, boardH, boardW), boardMat);
+        bR.position.set(boardL / 2 + boardT / 2, boardH / 2, 0); scene.add(bR);
+
+        const lineMat = new THREE.MeshBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.6 });
+        scene.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.01, boardW), lineMat), { position: new THREE.Vector3(0, 0.01, 0) }));
+        scene.add(Object.assign(new THREE.Mesh(new THREE.RingGeometry(1.5, 1.55, 64), lineMat), { rotation: new THREE.Euler(-Math.PI / 2, 0, 0), position: new THREE.Vector3(0, 0.01, 0) }));
+
+        const blueLineMat = new THREE.MeshBasicMaterial({ color: 0x0066cc, transparent: true, opacity: 0.7 });
+        scene.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.01, boardW), blueLineMat), { position: new THREE.Vector3(-4, 0.01, 0) }));
+        scene.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.01, boardW), blueLineMat), { position: new THREE.Vector3(4, 0.01, 0) }));
+
+        const puckGroup = new THREE.Group();
+        puckGroup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.12, 64), new THREE.MeshStandardMaterial({ color: 0x1a1a2e, roughness: 0.3, metalness: 0.6 })));
+        puckGroup.children[0].castShadow = true; puckGroup.children[0].receiveShadow = true;
+        const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 8, 64), new THREE.MeshStandardMaterial({ color: 0xff3333 }));
+        stripe.rotation.x = Math.PI / 2; stripe.position.y = 0.061; puckGroup.add(stripe);
+        puckGroup.position.set(-5, 0.06, 0); scene.add(puckGroup);
+
+        const arrowHelper = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), 0, 0x00d4ff, 0.4, 0.25);
+        arrowHelper.visible = false; scene.add(arrowHelper);
+
+        const frictionArrow = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0), 0, 0xff6644, 0.4, 0.25);
+        frictionArrow.visible = false; scene.add(frictionArrow);
+
+        const maxTrail = 60;
+        const trailGeo = new THREE.BufferGeometry();
+        const trailMat = new THREE.PointsMaterial({ color: 0x00d4ff, size: 0.08, transparent: true, opacity: 0.5, sizeAttenuation: true });
+        const trail = new THREE.Points(trailGeo, trailMat); scene.add(trail);
+        const trailHistory = [];
+
+        const velSlider = document.getElementById('vel-slider');
+        const massSlider = document.getElementById('mass-slider');
+        const frictionToggle = document.getElementById('friction-toggle');
+        const frictionRow = document.getElementById('friction-row');
+        const frictionSlider = document.getElementById('friction-slider');
+        const launchBtn = document.getElementById('launch-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const velLabel = document.getElementById('vel-label');
+        const massLabel = document.getElementById('mass-label');
+        const frictionLabel = document.getElementById('friction-label');
+        const velReadout = document.getElementById('vel-readout');
+        const distReadout = document.getElementById('dist-readout');
+        const forceReadout = document.getElementById('force-readout');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+
+        let state = 'idle';
+        let puckVelocity = 0;
+        const puckStartX = -5;
+        let puckX = puckStartX;
+        let totalDistance = 0;
+        let frictionEnabled = false;
+        let frictionCoeff = 0.02;
+        let mass = 0.17;
+        let initialVel = 5;
+        let lastTime = 0;
+        let trailTime = 0;
+        const GRAVITY = 9.8;
+
+        function resize() {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        velSlider.addEventListener('input', () => { initialVel = parseFloat(velSlider.value); velLabel.textContent = initialVel.toFixed(1) + ' m/s'; });
+        massSlider.addEventListener('input', () => { mass = parseFloat(massSlider.value); massLabel.textContent = mass.toFixed(2) + ' kg'; });
+        frictionToggle.addEventListener('change', () => {
+            frictionEnabled = frictionToggle.checked;
+            frictionRow.style.display = frictionEnabled ? 'block' : 'none';
+            if (state === 'idle') updateStatus('ready');
+        });
+        frictionSlider.addEventListener('input', () => { frictionCoeff = parseFloat(frictionSlider.value); frictionLabel.textContent = frictionCoeff.toFixed(3); });
+
+        launchBtn.addEventListener('click', () => {
+            if (state === 'idle') {
+                state = 'running';
+                puckVelocity = initialVel;
+                puckX = puckStartX;
+                totalDistance = 0;
+                trailHistory.length = 0;
+                updateStatus('running');
+                launchBtn.disabled = true;
+                velSlider.disabled = true;
+                massSlider.disabled = true;
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            state = 'idle';
+            puckVelocity = 0;
+            puckX = puckStartX;
+            totalDistance = 0;
+            puckGroup.position.set(puckStartX, 0.06, 0);
+            arrowHelper.visible = false;
+            frictionArrow.visible = false;
+            trailHistory.length = 0;
+            trailGeo.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+            velReadout.textContent = '0.00 m/s';
+            distReadout.textContent = '0.00 m';
+            forceReadout.textContent = '0.00 N';
+            updateStatus('ready');
+            launchBtn.disabled = false;
+            velSlider.disabled = false;
+            massSlider.disabled = false;
+        });
+
+        function updateStatus(s) {
+            if (s === 'ready') {
+                statusDot.className = 'status-dot';
+                statusText.textContent = frictionEnabled ? `Friction ON (\u03BC=${frictionCoeff.toFixed(3)})` : 'Ready to launch';
+            } else if (s === 'running') {
+                statusDot.className = 'status-dot active';
+                statusText.textContent = frictionEnabled ? 'Sliding with friction' : 'Sliding (no friction)';
+            } else if (s === 'stopped') {
+                statusDot.className = 'status-dot warning';
+                statusText.textContent = 'Stopped by friction';
+            }
+        }
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            const dt = Math.min((time - lastTime) / 1000, 0.05);
+            lastTime = time;
+
+            if (state === 'running') {
+                let frictionForce = 0;
+                if (frictionEnabled) {
+                    frictionForce = frictionCoeff * mass * GRAVITY;
+                    const deceleration = frictionForce / mass;
+                    puckVelocity -= deceleration * dt;
+                }
+
+                if (puckVelocity <= 0) {
+                    puckVelocity = 0;
+                    state = 'stopped';
+                    arrowHelper.visible = false;
+                    frictionArrow.visible = false;
+                    updateStatus('stopped');
+                }
+
+                const dx = puckVelocity * dt * 0.5;
+                puckX += dx;
+                totalDistance += Math.abs(dx);
+
+                const limit = boardL / 2 - 0.5;
+                if (puckX > limit) { puckX = limit; puckVelocity *= -0.8; }
+                else if (puckX < -limit) { puckX = -limit; puckVelocity *= -0.8; }
+
+                puckGroup.position.x = puckX;
+
+                if (Math.abs(puckVelocity) > 0.01) {
+                    arrowHelper.visible = true;
+                    arrowHelper.position.set(puckX, 0.8, 0);
+                    arrowHelper.setLength(Math.min(Math.abs(puckVelocity) / initialVel, 1) * 3, 0.4, 0.25);
+                    arrowHelper.setDirection(new THREE.Vector3(puckVelocity > 0 ? 1 : -1, 0, 0));
+                } else { arrowHelper.visible = false; }
+
+                if (frictionEnabled && Math.abs(puckVelocity) > 0.01) {
+                    frictionArrow.visible = true;
+                    frictionArrow.position.set(puckX, 0.6, 0);
+                    frictionArrow.setLength(Math.min(frictionForce / mass * 2, 1.5), 0.3, 0.2);
+                    frictionArrow.setDirection(puckVelocity > 0 ? new THREE.Vector3(-1, 0, 0) : new THREE.Vector3(1, 0, 0));
+                } else { frictionArrow.visible = false; }
+
+                trailTime += dt;
+                if (trailTime > 0.02 && Math.abs(puckVelocity) > 0.1) {
+                    trailTime = 0;
+                    trailHistory.push(new THREE.Vector3(puckX, 0.06, 0));
+                    if (trailHistory.length > maxTrail) trailHistory.shift();
+                    const positions = new Float32Array(trailHistory.length * 3);
+                    trailHistory.forEach((p, i) => { positions[i*3]=p.x; positions[i*3+1]=p.y; positions[i*3+2]=p.z; });
+                    trailGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+                }
+
+                velReadout.textContent = Math.abs(puckVelocity).toFixed(2) + ' m/s';
+                distReadout.textContent = totalDistance.toFixed(2) + ' m';
+                if (frictionEnabled) forceReadout.textContent = '-' + frictionForce.toFixed(2) + ' N';
+            }
+
+            if (Math.abs(puckVelocity) > 0.01) puckGroup.rotation.z -= puckVelocity * dt * 2;
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate(0);
+    </script>
+</body>
+</html>

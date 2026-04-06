@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Law 2 — F = ma | Newton's Laws</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a12; --surface: #13131e; --surface2: #1a1a28;
+            --border: #2a2a40; --text: #e8e8f0; --text-dim: #8888a8;
+            --accent: #ff6b35; --accent-dim: #884422;
+            --accent2: #88aaff; --success: #44ff88;
+        }
+        body { font-family: 'Space Grotesk', sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+        .layout { display: grid; grid-template-columns: 1fr 380px; height: 100vh; }
+
+        .canvas-area { position: relative; background: radial-gradient(ellipse at bottom, #0a1020, #000008); }
+        #three-canvas { display: block; width: 100%; height: 100%; }
+
+        .canvas-overlay {
+            position: absolute; bottom: 24px; left: 24px; right: 24px;
+            display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+        }
+
+        .readout {
+            font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+            background: rgba(0,0,0,0.75); border: 1px solid var(--border);
+            padding: 10px 16px; border-radius: 10px; backdrop-filter: blur(12px);
+            display: flex; gap: 20px; flex-wrap: wrap;
+        }
+        .readout-item { display: flex; align-items: center; gap: 8px; }
+        .readout-label { color: var(--text-dim); font-size: 11px; }
+        .readout-value { color: var(--accent); font-weight: 500; min-width: 70px; }
+        .readout-value.blue { color: var(--accent2); }
+        .readout-value.green { color: var(--success); }
+
+        .hint { font-size: 12px; color: var(--text-dim); background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 8px; backdrop-filter: blur(8px); border: 1px solid var(--border); }
+
+        .sidebar { background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+        .sidebar-header { padding: 24px 24px 16px; border-bottom: 1px solid var(--border); }
+        .back-link { display: inline-flex; align-items: center; gap: 6px; color: var(--text-dim); text-decoration: none; font-size: 13px; font-weight: 500; margin-bottom: 16px; transition: color 0.2s; }
+        .back-link:hover { color: var(--accent); }
+        .law-badge { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--accent); background: rgba(255,107,53,0.1); border: 1px solid rgba(255,107,53,0.3); padding: 3px 10px; border-radius: 100px; margin-bottom: 8px; }
+        .sidebar-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+        .sidebar-subtitle { font-size: 14px; color: var(--text-dim); }
+        .sidebar-section { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+        .section-title { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 14px; }
+
+        .control-row { margin-bottom: 16px; }
+        .control-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 13px; }
+        .control-label span:last-child { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--accent); font-weight: 500; }
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 2px; background: var(--surface2); outline: none; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer; box-shadow: 0 0 8px rgba(255,107,53,0.5); }
+
+        .btn { width: 100%; padding: 14px 20px; border-radius: 12px; font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-primary:hover { background: #ff8855; }
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-group { display: flex; flex-direction: column; gap: 10px; }
+
+        .status-bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--surface2); border-radius: 8px; border: 1px solid var(--border); margin-bottom: 16px; font-size: 13px; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); flex-shrink: 0; }
+        .status-dot.active { background: var(--success); box-shadow: 0 0 8px var(--success); animation: blink 0.8s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .info-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+        .example-title { font-size: 12px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .example-desc { font-size: 13px; color: var(--text-dim); line-height: 1.6; margin-bottom: 12px; }
+        .example-desc strong { color: var(--text); }
+        .formula { font-family: 'IBM Plex Mono', monospace; font-size: 14px; background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.2); padding: 10px 14px; border-radius: 8px; color: var(--accent); text-align: center; }
+        .explanation { font-size: 13px; color: var(--text-dim); line-height: 1.7; }
+        .explanation strong { color: var(--text); }
+        .explanation p + p { margin-top: 10px; }
+        .law-statement { font-size: 15px; font-weight: 500; line-height: 1.6; color: var(--text); padding: 16px; background: rgba(255,107,53,0.05); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; margin-bottom: 4px; }
+
+        /* Graph */
+        .graph-container { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+        .graph-canvas { width: 100%; height: 100px; display: block; }
+        .graph-labels { display: flex; justify-content: space-between; margin-top: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--text-dim); }
+
+        /* Force arrows legend */
+        .force-legend { display: flex; flex-direction: column; gap: 8px; }
+        .force-item { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+        .force-arrow-line { width: 24px; height: 3px; border-radius: 2px; }
+        .force-arrow-head { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <div class="canvas-area">
+            <canvas id="three-canvas"></canvas>
+            <div class="canvas-overlay">
+                <div class="readout">
+                    <div class="readout-item">
+                        <span class="readout-label">Thrust</span>
+                        <span class="readout-value" id="thrust-readout">0.0 N</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Weight</span>
+                        <span class="readout-value blue" id="weight-readout">0.0 N</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Net Force</span>
+                        <span class="readout-value" id="netforce-readout">0.0 N</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Acceleration</span>
+                        <span class="readout-value green" id="acc-readout">0.00 m/s&sup2;</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Velocity</span>
+                        <span class="readout-value green" id="vel-readout">0.00 m/s</span>
+                    </div>
+                    <div class="readout-item">
+                        <span class="readout-label">Height</span>
+                        <span class="readout-value green" id="height-readout">0.00 m</span>
+                    </div>
+                </div>
+                <div class="hint">Drag to orbit &nbsp;|&nbsp; Scroll to zoom &nbsp;|&nbsp; Rocket follows physics in real time</div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <a href="index.html" class="back-link">
+                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10 12L6 8l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    All Laws
+                </a>
+                <div class="law-badge">Newton's Second Law</div>
+                <div class="sidebar-title">Force = Mass &times; Acceleration</div>
+                <div class="sidebar-subtitle">The net force on an object equals its mass times its acceleration.</div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Controls</div>
+                <div class="status-bar" id="status-bar">
+                    <div class="status-dot" id="status-dot"></div>
+                    <span id="status-text">Ready on launch pad</span>
+                </div>
+
+                <div class="control-row">
+                    <div class="control-label"><span>Thrust Force</span><span id="thrust-label">12.0 N</span></div>
+                    <input type="range" id="thrust-slider" min="5" max="30" step="0.5" value="12">
+                </div>
+
+                <div class="control-row">
+                    <div class="control-label"><span>Rocket Mass</span><span id="mass-label">1.0 kg</span></div>
+                    <input type="range" id="mass-slider" min="0.5" max="5" step="0.1" value="1">
+                </div>
+
+                <div class="graph-container">
+                    <canvas class="graph-canvas" id="graph-canvas"></canvas>
+                    <div class="graph-labels">
+                        <span>0s</span><span>2s</span><span>4s</span><span>6s</span><span>8s</span><span>10s</span>
+                    </div>
+                </div>
+
+                <div class="force-legend">
+                    <div class="force-item">
+                        <div style="display:flex;align-items:center;gap:0;">
+                            <div class="force-arrow-line" style="background:#ff6b35;"></div>
+                            <div class="force-arrow-head" style="border-left: 8px solid #ff6b35;"></div>
+                        </div>
+                        <span>Thrust (up)</span>
+                    </div>
+                    <div class="force-item">
+                        <div style="display:flex;align-items:center;gap:0;">
+                            <div class="force-arrow-line" style="background:#8888ff;"></div>
+                            <div class="force-arrow-head" style="border-left: 8px solid #8888ff;"></div>
+                        </div>
+                        <span>Weight (down)</span>
+                    </div>
+                    <div class="force-item">
+                        <div class="force-arrow-line" style="background:var(--success);"></div>
+                        <span style="color:var(--text-dim);font-size:12px;">Net = Thrust - Weight</span>
+                    </div>
+                </div>
+
+                <div class="btn-group" style="margin-top:16px;">
+                    <button class="btn btn-primary" id="launch-btn">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M4 6l4-4 4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Launch Rocket
+                    </button>
+                    <button class="btn btn-secondary" id="reset-btn">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 1 0 1.5-4M2 4v4h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Real-Life Example</div>
+                <div class="info-card">
+                    <div class="example-title">
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 4H14l-3.5 2.5 1.5 4L8 10l-4 2.5 1.5-4L2 6h4.5z" stroke="var(--accent)" stroke-width="1.2" stroke-linejoin="round"/></svg>
+                        Rocket Launch
+                    </div>
+                    <div class="example-desc">
+                        A rocket must generate <strong>more thrust than its weight</strong> to lift off. The Saturn V generated 35 million newtons of thrust but weighed 3 million kg &mdash; that's F=ma in action. The <strong>net force</strong> (thrust minus weight) is what actually accelerates the rocket.
+                    </div>
+                    <div class="formula" style="font-size:12px;">
+                        a = F<sub>net</sub> / m<br>
+                        F<sub>net</sub> = Thrust &minus; Weight
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">Why Does This Happen?</div>
+                <div class="info-card">
+                    <div class="explanation">
+                        <p><strong>Force</strong> is a push or a pull. The more force you apply, the more an object accelerates. But the object's <strong>mass</strong> fights back &mdash; heavier objects are harder to accelerate.</p>
+                        <p>The relationship is: <strong>F = ma</strong>. Double the force, double the acceleration. Double the mass, half the acceleration (for the same force).</p>
+                        <p>In our rocket, gravity pulls down with <strong>mg</strong> (weight). The engines push up with thrust <strong>T</strong>. The <strong>net force</strong> is T - mg. Only this net force causes acceleration. If T &lt; mg, the rocket stays on the pad!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-title">The Law</div>
+                <div class="law-statement">"The acceleration of an object is directly proportional to the net force acting on it and inversely proportional to its mass."</div>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // Scene
+        const canvas = document.getElementById('three-canvas');
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x000010, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
+        camera.position.set(8, 4, 12);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.target.set(0, 5, 0);
+        controls.minDistance = 3;
+        controls.maxDistance = 60;
+
+        // Stars
+        const starsGeo = new THREE.BufferGeometry();
+        const starPositions = [];
+        for (let i = 0; i < 2000; i++) {
+            const theta = Math.random() * Math.PI * 2;
+            const phi = Math.acos(2 * Math.random() - 1);
+            const r = 150 + Math.random() * 100;
+            starPositions.push(r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta));
+        }
+        starsGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+        const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.3, sizeAttenuation: true });
+        scene.add(new THREE.Points(starsGeo, starsMat));
+
+        // Lighting
+        scene.add(new THREE.AmbientLight(0x223355, 0.5));
+        const sunLight = new THREE.DirectionalLight(0xfff5ee, 1.5);
+        sunLight.position.set(10, 20, 5);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.set(2048, 2048);
+        sunLight.shadow.camera.far = 100;
+        sunLight.shadow.camera.left = -20;
+        sunLight.shadow.camera.right = 20;
+        sunLight.shadow.camera.top = 50;
+        sunLight.shadow.camera.bottom = -5;
+        scene.add(sunLight);
+
+        // Ground
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x222233, roughness: 0.9 });
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // Launch pad
+        const padMat = new THREE.MeshStandardMaterial({ color: 0x444455, roughness: 0.7, metalness: 0.3 });
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.8, 0.4, 32), padMat);
+        pad.position.y = 0.2;
+        pad.castShadow = true;
+        pad.receiveShadow = true;
+        scene.add(pad);
+
+        const padInnerMat = new THREE.MeshStandardMaterial({ color: 0x333344 });
+        const padInner = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.45, 32), padInnerMat);
+        padInner.position.y = 0.225;
+        scene.add(padInner);
+
+        // Pad markings
+        for (let i = 0; i < 8; i++) {
+            const markGeo = new THREE.BoxGeometry(0.05, 0.01, 0.5);
+            const markMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+            const mark = new THREE.Mesh(markGeo, markMat);
+            const angle = (i / 8) * Math.PI * 2;
+            mark.position.set(Math.cos(angle) * 2.2, 0.41, Math.sin(angle) * 2.2);
+            mark.rotation.y = angle;
+            scene.add(mark);
+        }
+
+        // Rocket group
+        const rocketGroup = new THREE.Group();
+        rocketGroup.position.set(0, 0.4, 0);
+        scene.add(rocketGroup);
+
+        // Rocket body
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.25, metalness: 0.7 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 3, 32), bodyMat);
+        body.position.y = 1.5;
+        body.castShadow = true;
+        rocketGroup.add(body);
+
+        // Nose cone
+        const noseMat = new THREE.MeshStandardMaterial({ color: 0xff3300, roughness: 0.3 });
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.9, 32), noseMat);
+        nose.position.y = 3.45;
+        rocketGroup.add(nose);
+
+        // Body stripe
+        const stripeMat = new THREE.MeshStandardMaterial({ color: 0x0044aa, roughness: 0.4 });
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.41, 0.3, 32), stripeMat);
+        stripe.position.y = 2.5;
+        rocketGroup.add(stripe);
+
+        // Fins
+        const finMat = new THREE.MeshStandardMaterial({ color: 0xff3300, roughness: 0.5, metalness: 0.2 });
+        for (let i = 0; i < 4; i++) {
+            const finGeo = new THREE.BoxGeometry(0.06, 1.0, 0.7);
+            const fin = new THREE.Mesh(finGeo, finMat);
+            const angle = (i / 4) * Math.PI * 2;
+            fin.position.set(Math.cos(angle) * 0.4, 0.5, Math.sin(angle) * 0.4);
+            fin.rotation.y = angle;
+            fin.castShadow = true;
+            rocketGroup.add(fin);
+        }
+
+        // Flame groups
+        const flameGroup = new THREE.Group();
+        flameGroup.position.y = -0.05;
+        rocketGroup.add(flameGroup);
+
+        const flameMat = new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.9 });
+        const innerFlameMat = new THREE.MeshBasicMaterial({ color: 0xffff00, transparent: true, opacity: 0.95 });
+        const coreFlameMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+
+        const outerFlame = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.5, 32, 1, true), flameMat);
+        outerFlame.position.y = -0.5;
+        flameGroup.add(outerFlame);
+
+        const midFlame = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.0, 32, 1, true), innerFlameMat);
+        midFlame.position.y = -0.35;
+        flameGroup.add(midFlame);
+
+        const coreFlame = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.6, 16, 1, true), coreFlameMat);
+        coreFlame.position.y = -0.2;
+        flameGroup.add(coreFlame);
+
+        flameGroup.visible = false;
+
+        // Smoke particles
+        const smokeParticles = [];
+        const smokeGeo = new THREE.SphereGeometry(0.15, 8, 8);
+        const smokeMat = new THREE.MeshBasicMaterial({ color: 0xaaaaaa, transparent: true, opacity: 0.3 });
+
+        for (let i = 0; i < 30; i++) {
+            const smoke = new THREE.Mesh(smokeGeo, smokeMat.clone());
+            smoke.visible = false;
+            smoke.userData = { life: 0, maxLife: 1, vel: new THREE.Vector3() };
+            scene.add(smoke);
+            smokeParticles.push(smoke);
+        }
+
+        // Force arrows
+        const thrustArrow = new THREE.ArrowHelper(
+            new THREE.Vector3(0, 1, 0),
+            new THREE.Vector3(0, 0, 0),
+            0, 0xff6b35, 0.6, 0.4
+        );
+        thrustArrow.visible = false;
+        scene.add(thrustArrow);
+
+        const weightArrow = new THREE.ArrowHelper(
+            new THREE.Vector3(0, -1, 0),
+            new THREE.Vector3(0, 0, 0),
+            0, 0x8888ff, 0.6, 0.4
+        );
+        weightArrow.visible = false;
+        scene.add(weightArrow);
+
+        // DOM
+        const thrustSlider = document.getElementById('thrust-slider');
+        const massSlider = document.getElementById('mass-slider');
+        const launchBtn = document.getElementById('launch-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const thrustLabel = document.getElementById('thrust-label');
+        const massLabel = document.getElementById('mass-label');
+        const thrustReadout = document.getElementById('thrust-readout');
+        const weightReadout = document.getElementById('weight-readout');
+        const netforceReadout = document.getElementById('netforce-readout');
+        const accReadout = document.getElementById('acc-readout');
+        const velReadout = document.getElementById('vel-readout');
+        const heightReadout = document.getElementById('height-readout');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+
+        const graphCanvas = document.getElementById('graph-canvas');
+        const graphCtx = graphCanvas.getContext('2d');
+        function resizeGraph() {
+            graphCanvas.width = graphCanvas.clientWidth * window.devicePixelRatio;
+            graphCanvas.height = graphCanvas.clientHeight * window.devicePixelRatio;
+            graphCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        resizeGraph();
+        window.addEventListener('resize', resizeGraph);
+
+        // State
+        let state = 'idle';
+        let rocketY = 0.4;
+        let velocity = 0;
+        let thrust = 12;
+        let mass = 1;
+        let elapsed = 0;
+        let lastTime = 0;
+        const G = 9.8;
+        const velocityHistory = [];
+        const timeHistory = [];
+        let smokeIndex = 0;
+
+        function resize() {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        thrustSlider.addEventListener('input', () => {
+            thrust = parseFloat(thrustSlider.value);
+            thrustLabel.textContent = thrust.toFixed(1) + ' N';
+        });
+        massSlider.addEventListener('input', () => {
+            mass = parseFloat(massSlider.value);
+            massLabel.textContent = mass.toFixed(1) + ' kg';
+        });
+
+        launchBtn.addEventListener('click', () => {
+            if (state === 'idle') {
+                state = 'launching';
+                velocity = 0;
+                rocketY = 0.4;
+                elapsed = 0;
+                velocityHistory.length = 0;
+                timeHistory.length = 0;
+                updateStatus('launching');
+                launchBtn.disabled = true;
+                thrustSlider.disabled = true;
+                massSlider.disabled = true;
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            state = 'idle';
+            rocketY = 0.4;
+            velocity = 0;
+            elapsed = 0;
+            rocketGroup.position.y = 0.4;
+            rocketGroup.scale.set(1, 1, 1);
+            velocityHistory.length = 0;
+            timeHistory.length = 0;
+            flameGroup.visible = false;
+            thrustArrow.visible = false;
+            weightArrow.visible = false;
+            smokeParticles.forEach(p => p.visible = false);
+            updateStatus('ready');
+            launchBtn.disabled = false;
+            thrustSlider.disabled = false;
+            massSlider.disabled = false;
+            clearGraph();
+            // Reset readouts
+            const w = mass * G;
+            const net = thrust - w;
+            const a = net / mass;
+            thrustReadout.textContent = '0.0 N';
+            weightReadout.textContent = w.toFixed(1) + ' N';
+            netforceReadout.textContent = net.toFixed(1) + ' N';
+            accReadout.textContent = a.toFixed(2) + ' m/s\u00B2';
+            velReadout.textContent = '0.00 m/s';
+            heightReadout.textContent = '0.00 m';
+        });
+
+        function updateStatus(s) {
+            if (s === 'ready') {
+                statusDot.className = 'status-dot';
+                statusText.textContent = 'Ready on launch pad';
+            } else if (s === 'launching') {
+                statusDot.className = 'status-dot active';
+                statusText.textContent = 'Rocket in flight!';
+            }
+        }
+
+        function clearGraph() {
+            graphCtx.clearRect(0, 0, graphCanvas.clientWidth, graphCanvas.clientHeight);
+        }
+
+        function drawGraph() {
+            const w = graphCanvas.clientWidth;
+            const h = graphCanvas.clientHeight;
+            clearGraph();
+
+            if (velocityHistory.length < 2) return;
+
+            // Draw grid
+            graphCtx.strokeStyle = 'rgba(42,42,64,0.8)';
+            graphCtx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = (i / 4) * h;
+                graphCtx.beginPath();
+                graphCtx.moveTo(0, y);
+                graphCtx.lineTo(w, y);
+                graphCtx.stroke();
+            }
+
+            // Find max velocity for scaling
+            const maxV = Math.max(...velocityHistory, 10);
+
+            // Draw velocity curve
+            graphCtx.strokeStyle = '#44ff88';
+            graphCtx.lineWidth = 2;
+            graphCtx.beginPath();
+            velocityHistory.forEach((v, i) => {
+                const x = (i / (velocityHistory.length - 1)) * w;
+                const y = h - (v / maxV) * (h - 4) - 2;
+                if (i === 0) graphCtx.moveTo(x, y);
+                else graphCtx.lineTo(x, y);
+            });
+            graphCtx.stroke();
+
+            // Draw acceleration curve (derivative)
+            if (velocityHistory.length > 5) {
+                graphCtx.strokeStyle = 'rgba(255,107,53,0.7)';
+                graphCtx.lineWidth = 1.5;
+                graphCtx.beginPath();
+                for (let i = 1; i < velocityHistory.length; i++) {
+                    const dv = velocityHistory[i] - velocityHistory[i - 1];
+                    const dt = (timeHistory[i] - timeHistory[i - 1]) || 0.01;
+                    const a = dv / dt;
+                    const x = (i / (velocityHistory.length - 1)) * w;
+                    const y = h - (Math.max(a, 0) / maxV) * (h - 4) - 2;
+                    if (i === 1) graphCtx.moveTo(x, y);
+                    else graphCtx.lineTo(x, y);
+                }
+                graphCtx.stroke();
+            }
+
+            // Labels
+            graphCtx.fillStyle = '#44ff88';
+            graphCtx.font = '10px IBM Plex Mono';
+            graphCtx.fillText('v(t)', 4, 12);
+            graphCtx.fillStyle = 'rgba(255,107,53,0.8)';
+            graphCtx.fillText('a(t)', 30, 12);
+        }
+
+        let graphUpdateTimer = 0;
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            const dt = Math.min((time - lastTime) / 1000, 0.05);
+            lastTime = time;
+
+            if (state === 'launching') {
+                elapsed += dt;
+
+                // Physics
+                const weight = mass * G;
+                const netForce = thrust - weight;
+                const acceleration = netForce / mass;
+
+                velocity += acceleration * dt;
+                rocketY += velocity * dt;
+
+                // Ground collision - rocket can't go below pad surface
+                const padTopY = 0.4;
+                if (rocketY < padTopY) {
+                    rocketY = padTopY;
+                    velocity = 0;
+                }
+
+                // Update rocket position
+                rocketGroup.position.y = rocketY;
+
+                // Flame flicker
+                const flicker = 0.9 + Math.random() * 0.2;
+                flameGroup.visible = true;
+                outerFlame.scale.set(flicker, 1, flicker);
+                midFlame.scale.set(flicker * 0.9, 0.9, flicker * 0.9);
+                coreFlame.scale.set(flicker * 0.8, 0.8, flicker * 0.8);
+
+                // Smoke
+                if (Math.random() < 0.5) {
+                    const smoke = smokeParticles[smokeIndex % smokeParticles.length];
+                    smoke.visible = true;
+                    smoke.position.set(
+                        rocketGroup.position.x + (Math.random() - 0.5) * 0.3,
+                        rocketY - 1 + Math.random() * 0.3,
+                        rocketGroup.position.z + (Math.random() - 0.5) * 0.3
+                    );
+                    smoke.scale.setScalar(0.5 + Math.random() * 0.5);
+                    smoke.userData.life = 0;
+                    smoke.userData.maxLife = 1 + Math.random();
+                    smoke.userData.vel.set(
+                        (Math.random() - 0.5) * 0.5,
+                        -0.2 - Math.random() * 0.3,
+                        (Math.random() - 0.5) * 0.5
+                    );
+                    smokeIndex++;
+                }
+
+                // Update smoke
+                smokeParticles.forEach(p => {
+                    if (p.visible) {
+                        p.userData.life += dt;
+                        p.position.add(p.userData.vel.clone().multiplyScalar(dt));
+                        const t = p.userData.life / p.userData.maxLife;
+                        p.material.opacity = 0.3 * (1 - t);
+                        p.scale.setScalar((0.5 + Math.random() * 0.5) * (1 + t));
+                        if (p.userData.life > p.userData.maxLife) p.visible = false;
+                    }
+                });
+
+                // Force arrows
+                const arrowScale = Math.min(thrust / 20, 3);
+                thrustArrow.visible = true;
+                thrustArrow.setLength(arrowScale, 0.6, 0.4);
+                thrustArrow.position.set(rocketGroup.position.x + 1.5, rocketY + 0.5, rocketGroup.position.z);
+
+                const weightScale = Math.min(weight / 20, 3);
+                weightArrow.visible = true;
+                weightArrow.setLength(weightScale, 0.6, 0.4);
+                weightArrow.position.set(rocketGroup.position.x - 1.5, rocketY + 0.5, rocketGroup.position.z);
+
+                // Readouts
+                thrustReadout.textContent = thrust.toFixed(1) + ' N';
+                weightReadout.textContent = weight.toFixed(1) + ' N';
+                netforceReadout.textContent = netForce.toFixed(1) + ' N';
+                accReadout.textContent = acceleration.toFixed(2) + ' m/s\u00B2';
+                velReadout.textContent = Math.abs(velocity).toFixed(2) + ' m/s';
+                heightReadout.textContent = (rocketY - 0.4).toFixed(2) + ' m';
+
+                // Record for graph
+                velocityHistory.push(Math.abs(velocity));
+                timeHistory.push(elapsed);
+
+                graphUpdateTimer += dt;
+                if (graphUpdateTimer > 0.1) {
+                    graphUpdateTimer = 0;
+                    drawGraph();
+                }
+
+                // Shake camera a bit during launch
+                if (elapsed < 2) {
+                    camera.position.x = 8 + (Math.random() - 0.5) * 0.1;
+                    camera.position.z = 12 + (Math.random() - 0.5) * 0.1;
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        animate(0);
+    </script>
+</body>
+</html>
